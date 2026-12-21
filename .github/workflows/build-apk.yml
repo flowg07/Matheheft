@@ -1,0 +1,52 @@
+
+name: Matheheft APK bauen
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository laden
+        uses: actions/checkout@v4
+
+      - name: Java 17 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.9 einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Android SDK einrichten
+        uses: android-actions/setup-android@v3
+
+      - name: Android-Lizenzen akzeptieren
+        run: yes | sdkmanager --licenses >/dev/null
+
+      - name: Projekt aus ZIP entpacken
+        run: |
+          test -f Matheheft-Android-Projekt.zip
+          mkdir -p source
+          unzip -q Matheheft-Android-Projekt.zip -d source
+          test -f source/Matheheft/settings.gradle.kts
+          test -f source/Matheheft/app/src/main/AndroidManifest.xml
+
+      - name: APK bauen
+        working-directory: source/Matheheft
+        run: gradle --no-daemon assembleDebug
+
+      - name: APK als Download bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Matheheft-APK
+          path: source/Matheheft/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
